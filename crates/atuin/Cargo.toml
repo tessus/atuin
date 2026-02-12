@@ -49,12 +49,8 @@ eula = false
 default = [
     "client",
     "sync",
-    "check-update",
     "daemon",
-    "ai",
     "pty-proxy",
-    "octavo",
-    "wrapped-gfx",
 ]
 client = ["atuin-client"]
 sync = ["atuin-client/sync"]
