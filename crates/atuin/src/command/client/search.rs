@@ -155,6 +155,16 @@ pub struct Cmd {
 
     #[arg(long, help = fl!("arg-search-include-duplicates"))]
     include_duplicates: bool,
+    
+    // Show only commands for a specific host.
+    #[arg(short = 'm', long, visible_alias = "hn")]
+    #[arg(allow_hyphen_values = true)]
+    hostname: Option<String>,
+
+    // Show only commands for a specific user.
+    #[arg(short, long, visible_alias = "un")]
+    #[arg(allow_hyphen_values = true)]
+    username: Option<String>,
 
     // Show hostnames and users available to the current sync user.
     #[arg(short, long = "list")]
@@ -194,6 +204,13 @@ impl Cmd {
         } else {
             std::mem::take(&mut self.query)
         };
+
+        if self.interactive && (self.hostname.is_some() || self.username.is_some()) {
+            // --interactive cannot be used with --hostname or --username
+            eprintln!("\"--interactive\" is not compatible with \"--hostname\" or \"--username\".");
+            return Ok(());
+        }
+
         let action = Action::from_args(&self, &query)?;
 
         if let Some(search_mode) = self.search_mode {
@@ -270,6 +287,8 @@ impl Cmd {
                 offset: self.offset.map(i64::from),
                 reverse: self.reverse,
                 include_duplicates: self.include_duplicates || action.deletes(),
+                hostname: self.hostname.as_deref(),
+                username: self.username.as_deref(),
                 authors: authors.as_slice_filter(),
                 shells: shells.as_slice_filter(),
                 timezone: tz.clone(),
