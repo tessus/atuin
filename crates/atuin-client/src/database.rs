@@ -30,6 +30,11 @@ use crate::history::{
     HistoryStats, KNOWN_AGENTS, ShellSession, all_agent_author_filter, all_user_author_filter,
 };
 
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct Hostname {
+    pub hostname: String,
+}
+
 #[derive(Clone)]
 pub struct Context {
     pub session: String,
@@ -568,6 +573,17 @@ impl Sqlite {
         tx.commit().await?;
 
         Ok(())
+    }
+
+    #[instrument(level = "trace", skip_all, err)]
+    pub async fn list_hostnames(&self) -> Result<Vec<Hostname>> {
+        let res: Vec<Hostname> = db::query_as::<_, Hostname>(
+            "select distinct(hostname) from history order by hostname",
+        )
+        .fetch_all(self.sqlite.pool())
+        .await?;
+
+        Ok(res)
     }
 
     #[instrument(level = "trace", skip_all, fields(id = ?id), err)]
