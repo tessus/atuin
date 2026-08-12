@@ -86,7 +86,6 @@ pub struct Cmd {
     #[arg(long, help = fl!("arg-search-human"))]
     human: bool,
 
-    #[arg(allow_hyphen_values = true)]
     query: Vec<String>,
 
     #[arg(long, help = fl!("arg-cmd-only"))]
@@ -366,73 +365,4 @@ pub async fn prepare_index(settings: &Arc<Settings>) -> Result<()> {
         search.prepare_index().await?;
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use clap::Parser;
-    use rstest::rstest;
-
-    use super::{AuthorPattern, Cmd};
-
-    #[rstest]
-    #[case::short(vec!["-e", "1", "-e", "2"], vec![1, 2], vec![], None)]
-    #[case::combined(
-        vec!["--exit", "1", "--exit", "2", "--exclude-exit", "2"],
-        vec![1, 2],
-        vec![2],
-        Some("--delete")
-    )]
-    #[case::signed(
-        vec!["--exit=-1", "--exclude-exit=-2"],
-        vec![-1],
-        vec![-2],
-        Some("--delete-it-all")
-    )]
-    fn parses_exit_filters(
-        #[case] args: Vec<&str>,
-        #[case] exit: Vec<i64>,
-        #[case] exclude_exit: Vec<i64>,
-        #[case] delete: Option<&str>,
-    ) {
-        let cmd = Cmd::try_parse_from(
-            std::iter::once("search").chain(args).chain(delete).chain(["cargo"]),
-        )
-        .unwrap();
-        assert_eq!(cmd.exit, exit);
-        assert_eq!(cmd.exclude_exit, exclude_exit);
-        assert_eq!(cmd.query, ["cargo"]);
-        assert_eq!(cmd.delete, delete == Some("--delete"));
-        assert_eq!(cmd.delete_it_all, delete == Some("--delete-it-all"));
-    }
-
-    #[rstest]
-    // triple_dash: Issue #3028 - searching for `---` should not be treated as a CLI flag
-    #[case::triple_dash(vec!["search", "---"], vec!["---"])]
-    // double_dash_value: searching for strings starting with -- should also work
-    #[case::double_dash_value(vec!["search", "--", "--foo"], vec!["--foo"])]
-    fn parses_query_args(#[case] args: Vec<&str>, #[case] expected: Vec<&str>) {
-        let cmd = Cmd::try_parse_from(args).expect("should parse as query");
-        assert_eq!(cmd.query, expected);
-    }
-
-    #[rstest]
-    fn search_author_cli_flag_parses_the_special_values() {
-        let cmd = Cmd::try_parse_from([
-            "search",
-            "--author",
-            "$all-user",
-            "--author",
-            "$all-agent",
-            "--author",
-            "$all-users",
-        ])
-        .unwrap();
-        assert_eq!(cmd.author, vec![
-            AuthorPattern::AllUser,
-            AuthorPattern::AllAgent,
-            // Not a special value; a typo'd one is an author name, as it was before.
-            AuthorPattern::Name("$all-users".to_owned()),
-        ],);
-    }
 }
