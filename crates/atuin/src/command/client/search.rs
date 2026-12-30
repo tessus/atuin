@@ -368,13 +368,13 @@ impl Action {
         if !(cmd.delete || cmd.delete_it_all) {
             return Ok(Self::List);
         }
-        // A `--limit` window bounds what `--delete` removes, so it may stand in for a query.
-        if cmd.delete && query.is_empty() && cmd.limit.is_none() {
-            return Err(DeleteArgsError::NoQuery);
-        }
-        if cmd.delete_it_all && !query.is_empty() {
-            return Err(DeleteArgsError::DeleteItAllWithQuery);
-        }
+        // // A `--limit` window bounds what `--delete` removes, so it may stand in for a query.
+        // if cmd.delete && query.is_empty() && cmd.limit.is_none() {
+        //     return Err(DeleteArgsError::NoQuery);
+        // }
+        // if cmd.delete_it_all && !query.is_empty() {
+        //     return Err(DeleteArgsError::DeleteItAllWithQuery);
+        // }
         if cmd.limit.is_none() && cmd.offset.is_none() {
             return Ok(Self::DeleteMatches);
         }
